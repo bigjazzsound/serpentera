@@ -1,0 +1,71 @@
+---
+# Values for the bjw-s-labs multus chart (1.3.6).
+# Chart: https://github.com/bjw-s-labs/helm-charts/releases/tag/multus-1.3.6
+#
+# NOTE ON THE DEPLOYMENT MODEL
+#
+# The chart deploys multus in "thin" mode: the multus container runs
+# /thin_entrypoint, which writes 00-multus.conf into the CNI config dir and
+# copies the multus binary into the CNI bin dir. The previous deployment used
+# upstream's thick DaemonSet, which ran the multus-daemon and installed the
+# "multus-shim" binary.
+#
+# Both write 00-multus.conf, so the old DaemonSet must be removed in the same
+# change or the two will fight over the file. See MIGRATION.md for the
+# cutover order.
+#
+# The thick daemon ran a cluster-wide pod informer inside a 50Mi memory limit,
+# which thrashed its cgroup and starved the client-go rate limiter. Thin mode
+# has no informer, so that failure mode is gone. The limits below are kept as
+# a safety net rather than as a fix for that bug.
+
+cni:
+  # Matches the host layout. k0s' containerd is started with
+  # --config=/etc/k0s/containerd.toml and /etc/k0s/containerd.d/ is empty, so
+  # containerd's built-in defaults apply: bin_dir=/opt/cni/bin and
+  # conf_dir=/etc/cni/net.d. Verified against the live node.
+  netPath: /etc/cni/net.d
+  binPath: /opt/cni/bin
+
+multus:
+  image:
+    repository: ghcr.io/k8snetworkplumbingwg/multus-cni
+    tag: v4.2.4
+  resources:
+    # The chart ships no limits at all. The previous deployment used 50Mi,
+    # which was not enough for the daemon's pod informer. Give the container
+    # room so it cannot be OOM-killed if it does start caching pods.
+    requests:
+      memory: "256Mi"
+    limits:
+      memory: "256Mi"
+
+cni-plugins:
+  image:
+    repository: ghcr.io/home-operations/cni-plugins
+    tag: 1.9.1
+  resources:
+    requests:
+      memory: "64Mi"
+    limits:
+      memory: "64Mi"
+
+# The chart hardcodes the DaemonSet name from the release name. Keep the
+# existing name so the object is replaced rather than duplicated.
+#
+# NOTE: the DaemonSet's `spec.selector` differs between the old and the new
+# object (old: name=multus; new: app.kubernetes.io/*). A DaemonSet selector is
+# immutable, so the old DaemonSet cannot be updated in place and must be
+# deleted before the new one is created. See MIGRATION.md.
+controllers:
+  multus:
+    forceRename: kube-multus-ds
+    pod:
+      # Ignored: the chart merges its hardcodedValues over the user values, so
+      # the hardcoded `tolerations` wins. The tolerations are restored with a
+      # post-renderer patch in release.yml instead.
+      tolerations:
+        - operator: Exists
+          effect: NoSchedule
+        - operator: Exists
+          effect: NoExecute
