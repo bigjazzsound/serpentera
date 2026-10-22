@@ -76,7 +76,8 @@ immutable and the chart's selector differs from the current one:
 ```
 $ kubectl apply ...   # new selector on the existing DS
 The DaemonSet "kube-multus-ds" is invalid: spec.selector: Invalid value:
-{"matchLabels":{"app.kubernetes.io/name":"multus"}}: field is immutable
+{"matchLabels":{"app.kubernetes.io/controller":"multus","app.kubernetes.io/instance":"multus","app.kubernetes.io/name":"multus","name":"multus"}}:
+field is immutable
 ```
 
 Helm's adoption path performs an update rather than a create, so the install
@@ -101,7 +102,7 @@ makes this a controlled operation rather than a race.
 ### Step 1 — verify the preconditions
 
 ```bash
-kubectl get nodes                      # all Ready
+kubectl get nodes                       # all Ready
 kubectl get pods -n kube-system -l app=multus   # old DaemonSet running
 kubectl get network-attachment-definitions.k8s.cni.cncf.io -A
 ```
@@ -120,11 +121,13 @@ kubectl delete clusterrolebinding multus
 kubectl delete cm multus-daemon-config -n kube-system
 ```
 
-Leave the CRD alone — the chart ships its own copy in `crds/`, but Helm only
-installs CRDs on `helm install` and never on upgrade, and it skips a CRD that
-already exists. This repo keeps applying the CRD explicitly from
-`apps/multus/crd.yml` so that the `NetworkAttachmentDefinition` objects
-managed by `apps/network-attachments` are never orphaned by a prune.
+Leave the CRD alone. This repo keeps applying it explicitly from
+`apps/multus/crd.yml`, and the HelmRelease sets `install.crds: Skip` so that
+helm-controller does not also try to create the chart's copy. That matters:
+if the CRD were dropped from the manifest, Flux's prune would delete it, and
+deleting the CRD deletes every `NetworkAttachmentDefinition` in the cluster —
+including the three macvlan NADs that `hass`, `mqtt`, `music-assistant` and
+`omada-controller` depend on.
 
 ### Step 3 — apply the new HelmRelease
 
