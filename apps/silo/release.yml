@@ -5,14 +5,18 @@ metadata:
   name: silo
   namespace: flux-system
 spec:
-  chartRef:
-    kind: OCIRepository
-    name: silo
-    namespace: flux-system
+  chart:
+    spec:
+      chart: app-template
+      reconcileStrategy: ChartVersion
+      sourceRef:
+        kind: HelmRepository
+        name: silo
+      version: 5.3.0
   install:
     createNamespace: true
   interval: 30m0s
   targetNamespace: silo
   valuesFrom:
-  - kind: ConfigMap
-    name: silo-config-values
+    - kind: ConfigMap
+      name: silo-config-values

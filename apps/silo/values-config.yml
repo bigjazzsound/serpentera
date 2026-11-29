@@ -13,25 +13,26 @@ controllers:
       app:
         image:
           repository: ghcr.io/silo-server/silo-server
-          # Pre-1.0 with no semver tags; bump build-N by hand.
-          tag: build-1302
+          tag: build-3137
+
         env:
           MODE: integrated
           PORT: "8080"
           JF_PORT: "8096"
-          # CNPG disables ALTER SYSTEM; tune through the Cluster spec instead.
-          POSTGRES_TUNE: "off"
+          POSTGRES_TUNE: "off" # CNPG disables ALTER SYSTEM; tune through the Cluster spec instead.
           SILO_PLUGIN_CACHE_DIR: /var/lib/silo/plugins
           NVIDIA_VISIBLE_DEVICES: all
           NVIDIA_DRIVER_CAPABILITIES: compute,utility,video
+
         resources:
           limits:
             nvidia.com/gpu: 1
+
         envFrom:
           - secretRef:
               name: silo
+
         probes:
-          # First start runs database migrations before the listener comes up.
           startup:
             enabled: true
             custom: true
@@ -41,6 +42,7 @@ controllers:
                 port: 8080
               periodSeconds: 10
               failureThreshold: 180
+
           liveness:
             enabled: true
             custom: true
@@ -49,6 +51,7 @@ controllers:
                 path: /api/v1/health
                 port: 8080
               periodSeconds: 30
+
           readiness:
             enabled: true
             custom: true
@@ -122,7 +125,7 @@ persistence:
   yt:
     type: nfs
     server: 192.168.200.13
-    path: /var/tank/media/yt
+    path: /var/tank/media/youtube
     globalMounts:
-      - path: /mnt/media/yt
+      - path: /mnt/media/youtube
         readOnly: true
