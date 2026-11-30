@@ -13,7 +13,7 @@ controllers:
       app:
         image:
           repository: ghcr.io/silo-server/silo-server
-          tag: build-3137
+          tag: build-3202
 
         env:
           MODE: integrated
