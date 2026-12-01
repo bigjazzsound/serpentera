@@ -8,7 +8,7 @@ metadata:
 spec:
   interval: 1m0s
   ref:
-    branch: silo
+    branch: offload-serpentera
   secretRef:
     name: flux-system
   url: https://github.com/bigjazzsound/serpentera.git
