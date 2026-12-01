@@ -15,4 +15,9 @@ config:
 gfd:
   enabled: true
 
+nfd:
+  worker:
+    nodeSelector:
+      kubernetes.io/hostname: serpentera
+
 runtimeClassName: nvidia
