@@ -2,7 +2,7 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: jellyfin
+  name: silo
   namespace: flux-system
 spec:
   decryption:
@@ -11,14 +11,14 @@ spec:
       name: sops-age
   dependsOn:
     - name: envoy-gateway
-    - name: nvidia
+    - name: cnpg
   interval: 5m0s
-  path: ./apps/jellyfin
+  path: ./apps/silo
   prune: true
   retryInterval: 1m0s
   sourceRef:
     kind: GitRepository
     name: flux-system
     namespace: flux-system
-  timeout: 2m0s
+  timeout: 5m0s
   wait: true
