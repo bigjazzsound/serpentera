@@ -1,5 +1,4 @@
 ---
-# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
 config:
   map:
     config: |-
@@ -14,5 +13,10 @@ config:
 
 gfd:
   enabled: true
+
+nfd:
+  worker:
+    nodeSelector:
+      kubernetes.io/hostname: serpentera
 
 runtimeClassName: nvidia
