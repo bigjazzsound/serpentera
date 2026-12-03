@@ -7,7 +7,7 @@ grafana:
 
 prometheus:
   prometheusSpec:
-    affinity:
+    affinity: &affinity
       nodeAffinity:
         requiredDuringSchedulingIgnoredDuringExecution:
           nodeSelectorTerms:
@@ -17,12 +17,21 @@ prometheus:
                   values:
                     - serpentera
     scrapeTimeout: 30s
-    # These values will cause prometheus to scape all monitors/probes/rules in the namespace
+    # These values will cause prometheus to scrape all monitors/probes/rules in the namespace
     podMonitorSelectorNilUsesHelmValues: false
     probeSelectorNilUsesHelmValues: false
     ruleSelectorNilUsesHelmValues: false
     scrapeConfigSelectorNilUsesHelmValues: false
     serviceMonitorSelectorNilUsesHelmValues: false
+
+prometheusOperator:
+  affinity:
+    <<: *affinity
+
+alertmanager:
+  alertmanagerSpec:
+    affinity:
+      <<: *affinity
 
 # From https://github.com/fluxcd/flux2-monitoring-example/blob/main/monitoring/controllers/kube-prometheus-stack/kube-state-metrics-config.yaml
 kube-state-metrics:
