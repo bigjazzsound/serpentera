@@ -42,7 +42,7 @@ persistence:
     type: persistentVolumeClaim
     storageClass: zfs-dataset
     accessMode: ReadWriteOnce
-    size: 100Mi
+    size: 500Mi
     globalMounts:
       - path: /config
 
