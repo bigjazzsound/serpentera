@@ -3,10 +3,6 @@
 global:
   fullnameOverride: audiobookshelf
 
-defaultPodOptions:
-  nodeSelector:
-    kubernetes.io/hostname: serpentera
-
 controllers:
   abs:
     type: statefulset
@@ -22,6 +18,7 @@ service:
     ports:
       http:
         port: 80
+
 route:
   app:
     parentRefs:
@@ -42,25 +39,34 @@ route:
 
 persistence:
   config:
-    type: hostPath
-    hostPath: /var/tank/audiobookshelf/config
+    type: persistentVolumeClaim
+    storageClass: zfs-dataset
+    accessMode: ReadWriteOnce
+    size: 100Mi
     globalMounts:
       - path: /config
-  audiobooks:
-    type: hostPath
-    hostPath: /var/tank/audiobookshelf/audiobooks
-    globalMounts:
-      - path: /audiobooks
-  podcasts:
-    type: hostPath
-    hostPath: /var/tank/audiobookshelf/podcasts
-    globalMounts:
-      - path: /podcasts
+
   metadata:
-    type: hostPath
-    hostPath: /var/tank/audiobookshelf/metadata
+    type: persistentVolumeClaim
+    storageClass: zfs-dataset
+    accessMode: ReadWriteOnce
+    size: 100Mi
     globalMounts:
       - path: /metadata
+
+  audiobooks:
+    type: nfs
+    server: 192.168.200.13
+    path: /var/tank/audiobookshelf/audiobooks
+    globalMounts:
+      - path: /audiobooks
+
+  podcasts:
+    type: nfs
+    server: 192.168.200.13
+    path: /var/tank/audiobookshelf/podcasts
+    globalMounts:
+      - path: /podcasts
 
 serviceAccount:
   audiobookshelf: {}
