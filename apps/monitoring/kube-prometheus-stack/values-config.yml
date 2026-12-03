@@ -7,6 +7,15 @@ grafana:
 
 prometheus:
   prometheusSpec:
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: kubernetes.io/hostname
+                  operator: NotIn
+                  values:
+                    - serpentera
     scrapeTimeout: 30s
     # These values will cause prometheus to scape all monitors/probes/rules in the namespace
     podMonitorSelectorNilUsesHelmValues: false
