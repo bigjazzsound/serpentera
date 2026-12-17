@@ -3,6 +3,14 @@
 global:
   fullnameOverride: pocket-id
 
+defaultPodOptions:
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+    runAsGroup: 65532
+    fsGroup: 65532
+    fsGroupChangePolicy: OnRootMismatch
+
 controllers:
   pocket-id:
     type: statefulset
@@ -13,8 +21,6 @@ controllers:
           tag: "v3.2.0"
         env:
           APP_URL: https://auth.cjf.sh
-          PGID: "1000"
-          PUID: "1000"
           LOG_JSON: "true"
           TRUST_PROXY: "true"
           ANALYTICS_DISABLED: "true"
@@ -54,6 +60,11 @@ persistence:
     globalMounts:
       - path: /app/data
         readOnly: false
+
+  cache:
+    type: emptyDir
+    globalMounts:
+      - path: /app/cache
 
 serviceAccount:
   pocket-id: {}
