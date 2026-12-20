@@ -12,7 +12,7 @@ spec:
       sourceRef:
         kind: HelmRepository
         name: external-secrets
-      version: 2.15.x
+      version: 3.0.0
   install:
     createNamespace: true
   interval: 1m0s
