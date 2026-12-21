@@ -11,18 +11,6 @@ spec:
       name: sops-age
   interval: 5m0s
   path: ./apps/multus
-  # Pruning was disabled for the thick -> chart cutover so that dropping the
-  # NetworkAttachmentDefinition CRD from the desired set did not make Flux
-  # delete it. Deleting the CRD deletes every NetworkAttachmentDefinition in
-  # the cluster, including the three macvlan NADs that hass, mqtt,
-  # music-assistant and omada-controller depend on.
-  #
-  # The cutover is done. The CRD is no longer in this Kustomization's
-  # inventory; helm-controller owns it via install/upgrade.crds: CreateReplace.
-  # Pruning is back on.
-  #
-  # Do not re-add the CRD to this path. If it re-enters the inventory, it
-  # becomes prunable again on the next removal.
   prune: true
   retryInterval: 1m0s
   sourceRef:
