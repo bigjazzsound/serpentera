@@ -1,4 +1,86 @@
 ---
-# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+fullnameOverride: valkey
+
+replica:
+  enabled: true
+  replicas: 3
+  replicationUser: replication
+
+persistence:
+  enabled: true
+  size: 5Gi
+  storageClass: zfs-dataset
+
+auth:
+  enabled: true
+  usersExistingSecret: valkey-users
+  aclUsers:
+    default:
+      permissions: "+ping +info +client|setinfo +hello"
+
+    replication:
+      permissions: "+psync +replconf +ping"
+
+    sentinel-monitor:
+      permissions: "~* &* +multi +exec +ping +info +role +subscribe +publish +slaveof +replicaof +config|rewrite +client +failover +script|kill +psync +replconf"
+
+    exporter:
+      permissions: "+info +ping +select +client|list +config|get +slowlog|get +latency|latest"
+
+    blocky:
+      permissions: "~* &* +@all -@admin"
+
+    immich:
+      permissions: "~* &* +@all -@admin"
+
+    paperless:
+      permissions: "~* &* +@all -@admin"
+
+sentinel:
+  enabled: true
+  replicas: 3
+  masterSet: master
+  existingSecret: valkey-sentinel
+  monitorUser: sentinel-monitor
+
+  podDisruptionBudget:
+    enabled: true
+    maxUnavailable: 1
+
+  topologySpreadConstraints:
+    - maxSkew: 1
+      topologyKey: kubernetes.io/hostname
+      whenUnsatisfiable: ScheduleAnyway
+      labelSelector:
+        matchLabels:
+          app.kubernetes.io/instance: valkey
+          app.kubernetes.io/component: sentinel
+
 metrics:
   enabled: true
+
+  serviceMonitor:
+    enabled: true
+
+  exporter:
+    extraEnv:
+      - name: REDIS_USER
+        value: exporter
+      - name: REDIS_PASSWORD
+        valueFrom:
+          secretKeyRef:
+            name: valkey-users
+            key: exporter
+
+podDisruptionBudget:
+  enabled: true
+  maxUnavailable: 1
+
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: kubernetes.io/hostname
+    whenUnsatisfiable: ScheduleAnyway
+    labelSelector:
+      matchLabels:
+        app.kubernetes.io/instance: valkey
+        app.kubernetes.io/component: valkey
