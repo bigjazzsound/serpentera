@@ -14,18 +14,6 @@ multus:
     repository: ghcr.io/k8snetworkplumbingwg/multus-cni
     tag: v4.2.4
 
-  # Thin mode has no pod informer, so the memory ceiling that made the old
-  # thick daemon thrash at 50Mi with 688,614 limit hits no longer applies.
-  # Measured usage is ~4Mi per pod, so 64Mi is 16x headroom and still bounds a
-  # runaway — which matters for a CNI plugin, since an unbounded leak would
-  # starve the node rather than fail cleanly.
-  #
-  # This was 256Mi, carried over from the thick-daemon OOM fix.
-  #
-  # Setting requests == limits on memory alone does not give Guaranteed QoS:
-  # that needs cpu as well, so these pods are Burstable. What actually protects
-  # them from resource-pressure eviction is priorityClassName:
-  # system-node-critical, which the chart hardcodes.
   resources:
     requests:
       memory: "64Mi"
@@ -36,9 +24,3 @@ cni-plugins:
   image:
     repository: ghcr.io/home-operations/cni-plugins
     tag: 1.9.1
-
-  # No resources block, so the chart's default of {} applies and the init
-  # container runs unconstrained. It is a short-lived rsync of ~19 binaries
-  # into /opt/cni/bin, and an OOM-kill here is a hard failure: the pod never
-  # starts, which means no CNI on that node at all. A limit buys nothing
-  # against that failure mode.
