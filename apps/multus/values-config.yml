@@ -1,0 +1,26 @@
+---
+global:
+  fullnameOverride: multus
+
+serviceAccount:
+  multus: {}
+
+cni:
+  netPath: /etc/cni/net.d
+  binPath: /opt/cni/bin
+
+multus:
+  image:
+    repository: ghcr.io/k8snetworkplumbingwg/multus-cni
+    tag: v4.2.4
+
+  resources:
+    requests:
+      memory: "64Mi"
+    limits:
+      memory: "64Mi"
+
+cni-plugins:
+  image:
+    repository: ghcr.io/home-operations/cni-plugins
+    tag: 1.9.1
