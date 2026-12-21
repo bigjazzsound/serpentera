@@ -23,4 +23,4 @@ multus:
 cni-plugins:
   image:
     repository: ghcr.io/home-operations/cni-plugins
-    tag: 1.9.1
+    tag: 1.10.0
