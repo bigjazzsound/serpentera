@@ -11,7 +11,29 @@ spec:
       name: sops-age
   interval: 5m0s
   path: ./apps/multus
-  prune: true
+  # TEMPORARY — set to false for the thick -> chart cutover, then set it back
+  # to true once the cutover has been verified.
+  #
+  # The NetworkAttachmentDefinition CRD is no longer applied from this repo;
+  # the chart owns it via install/upgrade.crds: CreateReplace. Pruning is
+  # disabled here so that dropping the CRD from the desired set does not make
+  # Flux delete it — deleting the CRD deletes every NetworkAttachmentDefinition
+  # in the cluster, including the three macvlan NADs that hass, mqtt,
+  # music-assistant and omada-controller depend on.
+  #
+  # One reconcile with pruning off is enough: kustomize-controller overwrites
+  # status.inventory with the new object set *before* it prunes, so the CRD
+  # stops being tracked. Restoring prune: true afterwards has nothing to diff
+  # it against and leaves it alone. Verify before flipping back:
+  #
+  #   kubectl get kustomization multus -n flux-system \
+  #     -o jsonpath='{range .status.inventory.entries[*]}{.id}{"\n"}{end}'
+  #
+  # The CRD must not appear in that list. See apps/multus/MIGRATION.md.
+  #
+  # While this is false, Flux will NOT clean up objects that leave this
+  # Kustomization. The old thick objects must be deleted by hand.
+  prune: false
   retryInterval: 1m0s
   sourceRef:
     kind: GitRepository

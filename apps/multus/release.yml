@@ -1,0 +1,38 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: multus
+  namespace: flux-system
+spec:
+  chart:
+    spec:
+      chart: multus
+      reconcileStrategy: ChartVersion
+      sourceRef:
+        kind: HelmRepository
+        name: multus
+        namespace: flux-system
+      version: 1.3.7
+  # kube-system always exists; the chart's resources must land there because
+  # the NetworkAttachmentDefinitions and the CNI socket live in it.
+  #
+  # The NetworkAttachmentDefinition CRD is owned by the chart, not by Flux.
+  # There is no apps/multus/crd.yml — the CRD used to be applied from a file
+  # in this repo, and it is now taken from the chart's crds/ directory.
+  #
+  # CreateReplace on both install and upgrade: "new CRDs are created, existing
+  # CRDs are updated (replaced) but not deleted". The upgrade default is Skip,
+  # so setting only install.crds would freeze the CRD at whatever it was at
+  # install time. Helm never deletes CRDs, so this cannot remove the NADs.
+  install:
+    createNamespace: false
+    crds: CreateReplace
+  upgrade:
+    crds: CreateReplace
+  interval: 1m0s
+  storageNamespace: flux-system
+  targetNamespace: kube-system
+  valuesFrom:
+    - kind: ConfigMap
+      name: multus-config-values
