@@ -13,7 +13,7 @@ spec:
         kind: HelmRepository
         name: multus
         namespace: flux-system
-      version: 1.3.6
+      version: 1.3.7
   # kube-system always exists; the chart's resources must land there because
   # the NetworkAttachmentDefinitions and the CNI socket live in it.
   install:

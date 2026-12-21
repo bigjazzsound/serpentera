@@ -1,18 +1,21 @@
-# Migrating multus to the bjw-s-labs Helm chart (1.3.6)
+# Migrating multus to the bjw-s-labs Helm chart (1.3.7)
 
 This replaces the raw upstream `multus-daemonset-thick.yml` (applied from a
 GitHub URL via kustomize) with the bjw-s-labs `multus` Helm chart, version
-`1.3.6`.
+`1.3.7`.
 
-Chart: <https://github.com/bjw-s-labs/helm-charts/releases/tag/multus-1.3.6>
-(appVersion `4.2.4`, common library `5.3.0` — the same common library the
+Chart: <https://github.com/bjw-s-labs/helm-charts/releases/tag/multus-1.3.7>
+(appVersion `4.2.4`, common library `5.4.0` — the same common library the
 rest of this repo already uses through `app-template`).
+
+1.3.6 → 1.3.7 only bumps the common library 5.3.0 → 5.4.0; the chart's own
+`templates/common.yaml` is unchanged between the two tags.
 
 ---
 
 ## What actually changes
 
-| | Before (upstream thick) | After (chart 1.3.6) |
+| | Before (upstream thick) | After (chart 1.3.7) |
 |---|---|---|
 | Deployment | `multus-daemonset-thick.yml` applied by kustomize | HelmRelease, chart `multus` |
 | Mode | thick (client/server over a unix socket) | thin (`/thin_entrypoint`) |
@@ -96,8 +99,23 @@ alone — but a Helm-*adopted* object still has them, and would be pruned.
 Deleting first means Flux's prune is a no-op (not-found is ignored) and Helm
 creates everything fresh.
 
-The `multus` Flux Kustomization is currently **suspended**, which is what
+### Step 0 — suspend the `multus` Kustomization
+
+The `multus` Kustomization is **not** suspended by default. It runs with
+`interval: 5m0s`, `prune: true`, `wait: true`, sourced from the
+`flux-system` GitRepository on `main`. Deleting the old objects while it is
+live means Flux reconciles within five minutes and re-applies the upstream
+thick manifest still on `main`, recreating `kube-multus-ds` — which then
+collides with the Helm install on the immutable selector. Suspending is what
 makes this a controlled operation rather than a race.
+
+```bash
+flux suspend kustomization multus
+```
+
+The migration manifests must also be merged to `main` and pushed before the
+Kustomization is resumed: the GitRepository tracks `main`, so a
+branch-only change is invisible to the cluster.
 
 ### Step 1 — verify the preconditions
 
@@ -131,14 +149,18 @@ including the three macvlan NADs that `hass`, `mqtt`, `music-assistant` and
 
 ### Step 3 — apply the new HelmRelease
 
+With the change merged to `main` and pushed, and the old objects deleted:
+
 ```bash
-# from the repo root, with the change merged
 flux reconcile source git flux-system
-flux resume kustomization multus    # the Kustomization is currently suspended
+flux resume kustomization multus
 ```
 
 `flux reconcile kustomization multus` will not work while it is suspended —
-`flux resume` is what clears `spec.suspend`.
+`flux resume` is what clears `spec.suspend`. Resuming applies the
+HelmRepository and HelmRelease; helm-controller then installs the chart
+against the already-deleted old objects, so nothing is adopted and the
+immutable-selector problem does not arise.
 
 Then confirm the release came up:
 

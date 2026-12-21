@@ -1,6 +1,6 @@
 ---
-# Values for the bjw-s-labs multus chart (1.3.6).
-# Chart: https://github.com/bjw-s-labs/helm-charts/releases/tag/multus-1.3.6
+# Values for the bjw-s-labs multus chart (1.3.7).
+# Chart: https://github.com/bjw-s-labs/helm-charts/releases/tag/multus-1.3.7
 #
 # NOTE ON THE DEPLOYMENT MODEL
 #
