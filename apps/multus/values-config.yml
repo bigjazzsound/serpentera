@@ -12,7 +12,7 @@ cni:
 multus:
   image:
     repository: ghcr.io/k8snetworkplumbingwg/multus-cni
-    tag: v4.2.4
+    tag: v4.3.2
 
   resources:
     requests:
