@@ -24,3 +24,24 @@ cni-plugins:
       memory: "64Mi"
     limits:
       memory: "64Mi"
+
+# The chart's hardcodedValues declares rbac.bindings.multus.subjects with
+# identifier `multus`, but it does not declare a matching serviceAccount. The
+# RBAC renderer therefore fails with "No enabled ServiceAccount found with this
+# identifier" unless one is supplied here.
+#
+# This is only reachable when the Helm release name is not `multus`.
+# helm-controller names the release <targetNamespace>-<name>, so with
+# targetNamespace: kube-system the release is `kube-system-multus` and the
+# chart's auto-derived ServiceAccount no longer resolves.
+serviceAccount:
+  multus: {}
+
+# Keep every object named `multus` rather than `kube-system-multus`. The chart
+# defaults global.nameOverride to the release name, and the common library's
+# fullname logic then falls back to the release name because it contains the
+# chart name. fullnameOverride pins the name explicitly so it does not depend
+# on how helm-controller names the release.
+global:
+  fullnameOverride: multus
+
