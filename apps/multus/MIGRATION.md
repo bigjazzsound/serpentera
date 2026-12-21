@@ -235,45 +235,61 @@ kubectl get ds multus -n kube-system -o jsonpath='{.status.numberReady}/{.status
 Check that each node has the new config and the binary:
 
 ```bash
-kubectl exec -n kube-system ds/multus -- cat /host/etc/cni/net.d/00-multus.conf
-kubectl exec -n kube-system ds/multus -- ls /host/opt/cni/bin
+kubectl logs -n kube-system ds/multus | tail
 ```
 
-`00-multus.conf` should now be the thin variant — `"type":"multus"` with the
-`10-kuberouter.conflist` delegates inlined — and `/host/opt/cni/bin` should
-contain `multus` rather than `multus-shim`.
+The thin entrypoint logs `kubeconfig is created in
+/host/etc/cni/net.d/multus.d/multus.kubeconfig`, `multus config file is
+created.` and `Entering watch loop...`.
+
+**You cannot `kubectl exec` into the multus container to read the host paths.**
+The image is distroless — `cat`, `ls` and `sh` are all absent, so
+`kubectl exec -n kube-system ds/multus -- cat /host/etc/cni/net.d/00-multus.conf`
+fails with `exec: "cat": executable file not found in $PATH`. The same applies
+to `ls /host/opt/cni/bin`. To read those paths, either SSH to the node or run a
+throwaway pod with a `hostPath` mount on `/etc/cni/net.d` and `/opt/cni/bin`.
 
 ### Step 5 — verify the NetworkAttachmentDefinitions still work
 
-The five pods that use the macvlan NADs are the real test, because they need
-the delegate to run against a host interface (`eno1.400`, `eno1.500`) that
-lives in the host network namespace:
+Existing pods keep the interfaces they already have, so checking them only
+proves nothing regressed. The real test is a **new** pod, because it exercises
+the new CNI path end to end:
 
 ```bash
-kubectl get pods -n hass -o wide
-kubectl get pods -n music-assistant -o wide
-kubectl get pods -n omada-controller -o wide
+kubectl run multus-cni-test --image=busybox:1.37 --restart=Never \
+  --annotations="k8s.v1.cni.cncf.io/networks=kube-system/multus-lan" \
+  --command -- sleep 300
+kubectl wait pod/multus-cni-test --for=condition=Ready --timeout=90s
+kubectl exec multus-cni-test -- ip addr show
+kubectl delete pod multus-cni-test
 ```
 
-Check a pod actually got the extra interfaces:
+The annotation must namespace-qualify the NAD. A bare `multus-lan` resolves in
+the *pod's* namespace, and since the NADs live in `kube-system` that fails with
+`cannot find a network-attachment-definition (multus-lan) in namespace
+(default)` — which looks like a broken CNI but is not.
 
-```bash
-kubectl exec -n hass hass-0 -- ip -br addr
-```
+`ip addr show` should list `eth0` with a `10.244.x.x` cluster address and
+`net1` with a `10.0.0.x` address from the macvlan delegate.
 
-`hass-0` should show the `net1`/`net2`/`net3` interfaces for
-`multus-lan`/`multus-dmz`/`multus-iot`.
+Note that `ip -br addr` is not portable across the app images — `hass-0` runs
+BusyBox's `ip`, which has no `-br`, and `mass-0` and `omada-controller-0` have
+no `ip` at all.
 
 ### Step 6 — check the memory behaviour
 
 ```bash
-kubectl top pod -n kube-system -l app.kubernetes.io/name=multus
-kubectl exec -n kube-system ds/multus -- cat /sys/fs/cgroup/memory.stat | grep memory.events
+kubectl top pod -n kube-system | grep multus
 ```
 
-`memory.events` should show no `high`/`max` hits. Thin mode has no pod
-informer, so the failure mode that put the old daemon at 99.98% of 50Mi with
-688,614 limit hits is gone regardless of the limit.
+The pods run at 2–3Mi against the 256Mi limit. Thin mode has no pod informer,
+so the failure mode that put the old daemon at 99.98% of 50Mi with 688,614
+limit hits is gone regardless of the limit.
+
+Do not use `-l app.kubernetes.io/name=multus` as a selector. `fullnameOverride`
+pins the *resource* names to `multus`, but the `app.kubernetes.io/name` label
+comes from `nameOverride`, which still defaults to the release name
+`kube-system-multus`. Use `app.kubernetes.io/controller=multus`, or just grep.
 
 ### Step 7 — turn pruning back on
 
@@ -302,8 +318,22 @@ Also confirm helm-controller has taken the CRD:
 
 ```bash
 kubectl get crd network-attachment-definitions.k8s.cni.cncf.io \
-  -o jsonpath='{.metadata.annotations.meta\.helm\.sh/release-name}{"\n"}'
+  -o jsonpath='{range .metadata.managedFields[*]}manager={.manager} operation={.operation}{"\n"}{end}'
 ```
+
+`manager=helm-controller operation=Apply` must be present.
+
+**Do not check for `meta.helm.sh/release-name` annotations.** Helm deliberately
+does not treat `crds/` content as release resources, so it applies the CRD
+without adding `meta.helm.sh/*` annotations or `app.kubernetes.io/managed-by`.
+Those annotations are empty even after a successful handoff, and reading that
+as "helm-controller has not taken the CRD" is a false negative. `managedFields`
+is the reliable signal.
+
+The CRD keeps both sets of labels — `kustomize.toolkit.fluxcd.io/*` from
+before the handoff and `helm.toolkit.fluxcd.io/*` from after. Harmless, because
+prune is inventory-driven rather than label-driven, but do not strip them and
+do not let anything re-add the CRD to a Flux inventory.
 
 Once both checks pass, set `prune: false` back to `prune: true` in
 `clusters/prod/multus.yml`, commit and push. Flux reconciles, diffs an
@@ -311,11 +341,7 @@ inventory that no longer contains the CRD against a desired set that never
 did, and prunes nothing.
 
 After this, the CRD is Helm's: `install.crds: CreateReplace` and
-`upgrade.crds: CreateReplace` keep it current on every chart bump. Note that
-it will still carry Flux's old `kustomize.toolkit.fluxcd.io/*` labels from
-before the handoff — harmless, because prune is inventory-driven rather than
-label-driven, but do not strip them and do not let anything re-add the CRD to
-a Flux inventory.
+`upgrade.crds: CreateReplace` keep it current on every chart bump.
 
 ---
 
@@ -383,13 +409,38 @@ the two never disagree.
   requires a `postRenderers` kustomize patch in `release.yml` targeting the
   DaemonSet by name — `multus`.
 
-- **The DaemonSet name is derived, not pinned.** With no `forceRename`, the
-  bjw-s common library renders it from the release name, and because
-  `global.nameOverride` defaults to the release name the result is simply
-  `multus`. Setting `global.nameOverride` explicitly to `kube-multus-ds`
-  would *not* restore the old name — it renders `multus-kube-multus-ds`.
-  Anything that refers to the DaemonSet by name (a post-renderer target, a
-  `kubectl exec ds/...`, a dashboard) must use `multus`.
+- **The DaemonSet name is pinned by `global.fullnameOverride`.** The bjw-s
+  common library derives resource names from the release name, and
+  helm-controller names the release `<targetNamespace>-<name>` — so with
+  `targetNamespace: kube-system` the release is `kube-system-multus` and
+  everything would render as `kube-system-multus`. `global.fullnameOverride:
+  multus` pins it. Without it, `global.nameOverride` defaults to the release
+  name and the fullname logic falls back to it, because it contains the chart
+  name. Setting `global.nameOverride` to `kube-multus-ds` does *not* restore
+  the old name — it renders `multus-kube-multus-ds`.
+
+  Note that `fullnameOverride` pins resource *names* only. The
+  `app.kubernetes.io/name` and `app.kubernetes.io/instance` **labels** come
+  from `nameOverride`, so they are still `kube-system-multus`. Anything
+  selecting on those labels must use that value, or select on
+  `app.kubernetes.io/controller=multus` instead.
+
+- **`serviceAccount.multus` must be supplied.** The chart's `hardcodedValues`
+  declares `rbac.bindings.multus.subjects` with identifier `multus` but
+  declares no matching `serviceAccount`, so the RBAC renderer fails with:
+
+  ```
+  execution error at (multus/templates/common.yaml:102:3): No enabled
+  ServiceAccount found with this identifier. (rolebinding: 'multus',
+  identifier: 'multus')
+  ```
+
+  This only reproduces when the release name is not `multus`, which is exactly
+  what helm-controller does. **An offline `helm template multus ...` renders
+  cleanly and hides the bug** — it only appears at install time, after the old
+  thick DaemonSet has already been deleted. Always verify with the real release
+  name: `helm template kube-system-multus <chart> -n kube-system -f
+  apps/multus/values-config.yml`.
 
 - **`storageNamespace: flux-system` is set explicitly.** The release secret is
   stored in the namespace of the HelmRelease, which is `flux-system`. The
