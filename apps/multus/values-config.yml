@@ -1,4 +1,10 @@
 ---
+global:
+  fullnameOverride: multus
+
+serviceAccount:
+  multus: {}
+
 cni:
   netPath: /etc/cni/net.d
   binPath: /opt/cni/bin
@@ -8,40 +14,31 @@ multus:
     repository: ghcr.io/k8snetworkplumbingwg/multus-cni
     tag: v4.2.4
 
+  # Thin mode has no pod informer, so the memory ceiling that made the old
+  # thick daemon thrash at 50Mi with 688,614 limit hits no longer applies.
+  # Measured usage is ~4Mi per pod, so 64Mi is 16x headroom and still bounds a
+  # runaway — which matters for a CNI plugin, since an unbounded leak would
+  # starve the node rather than fail cleanly.
+  #
+  # This was 256Mi, carried over from the thick-daemon OOM fix.
+  #
+  # Setting requests == limits on memory alone does not give Guaranteed QoS:
+  # that needs cpu as well, so these pods are Burstable. What actually protects
+  # them from resource-pressure eviction is priorityClassName:
+  # system-node-critical, which the chart hardcodes.
   resources:
     requests:
-      memory: "256Mi"
+      memory: "64Mi"
     limits:
-      memory: "256Mi"
+      memory: "64Mi"
 
 cni-plugins:
   image:
     repository: ghcr.io/home-operations/cni-plugins
     tag: 1.9.1
 
-  resources:
-    requests:
-      memory: "64Mi"
-    limits:
-      memory: "64Mi"
-
-# The chart's hardcodedValues declares rbac.bindings.multus.subjects with
-# identifier `multus`, but it does not declare a matching serviceAccount. The
-# RBAC renderer therefore fails with "No enabled ServiceAccount found with this
-# identifier" unless one is supplied here.
-#
-# This is only reachable when the Helm release name is not `multus`.
-# helm-controller names the release <targetNamespace>-<name>, so with
-# targetNamespace: kube-system the release is `kube-system-multus` and the
-# chart's auto-derived ServiceAccount no longer resolves.
-serviceAccount:
-  multus: {}
-
-# Keep every object named `multus` rather than `kube-system-multus`. The chart
-# defaults global.nameOverride to the release name, and the common library's
-# fullname logic then falls back to the release name because it contains the
-# chart name. fullnameOverride pins the name explicitly so it does not depend
-# on how helm-controller names the release.
-global:
-  fullnameOverride: multus
-
+  # No resources block, so the chart's default of {} applies and the init
+  # container runs unconstrained. It is a short-lived rsync of ~19 binaries
+  # into /opt/cni/bin, and an OOM-kill here is a hard failure: the pod never
+  # starts, which means no CNI on that node at all. A limit buys nothing
+  # against that failure mode.
