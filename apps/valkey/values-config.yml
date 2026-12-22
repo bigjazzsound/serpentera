@@ -33,9 +33,6 @@ auth:
     immich:
       permissions: "~* &* +@all -@admin"
 
-    paperless:
-      permissions: "~* &* +@all -@admin"
-
 sentinel:
   enabled: true
   replicas: 3

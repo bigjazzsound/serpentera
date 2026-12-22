@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: immich-valkey-auth
+    namespace: immich
+stringData:
+    REDIS_URL: ENC[AES256_GCM,data:10I4J4kJd6Oh6ILOgvaI7BNucgVCt6dTHMUlD0ByhOYRmKDwVzE+TkYSACK7LqALLX4H+yPpc3Lw2+puHrdOlcFRwsiyV/5j+2+fKZc/HwnD23aG84FdPW1Z+Nu4HZAj2IoLeHf2Q/JnB3kGxEzvBnoLwq+zI2yoR7k9vwnnucmM5rBKZn/56xVs2IMKQobJ3k2rU6rQMNpqD9CoBQUbaZC928Co2Ly0wkUTjQ1yF6Z9JAmI87rxU+pj3jDKwX11evE1+V0SbfKaRG6dZ+uZ0VU2YxjHlwE3ijI//2OHryshe7XrGFZoLbrzw31apA8IgQmxN6vJTq3FY1SOzDfo1NfNJCnl6QxPyfEKKKMIxDyaKDFg1cNbBKO0agMf8/3046R+WOnEz3tvt2vo7U16kNT6TiTK0WCb/in1TyHtQ7W9aIc/zoH79R0jLFfyHrPjtyZjtdWlUdyE9qpywP2SAMX+OhfYMwUwTU6+uT1vy3tJZIaDMsW0azKqOxrS69L94TprAekLGkqEgA5CydwaSu+jl56iWdMWsg/tWvk6W9kpewbJJFvemdBK,iv:sKM8cc14Q7toXgOgGggcGeANEYxSmiWiyHh5zXlOhHQ=,tag:c3poOnCjqTUxdAOy18bzpw==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBPMXV0WXZlTGdwWVMxMW8y
+            b29OZVhUUTRxaXNGeEJDSGpNQk1pcnVTVlJjCmZ6MjBIRGF2RitHV2FXaU9YYTg2
+            NncydTUrMURUb2NSUEJKMFdZd0sxSDAKLS0tIFJ1K2JZM2pDV2hGK1hvQjNZSmlZ
+            Rm1BSXhTZ1lqMG9YejBPUXFndVNZTGcKumcoQVuYY3B4el8MSMURzthqzLShR0ry
+            IHQEzlcAFZtPrwEbmsIW2CcrriCQyn7D25Fl3XdWEDo4SGhkqyALPw==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1rl3vtd8j4680289tkm2s7jmy25ev83gdwca5hrgprauue506gcuqktqzmp
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-21T04:06:39Z"
+    mac: ENC[AES256_GCM,data:Aypd/PeLh1LNk60v5/kGLvEd47IhT1x5absCNyaHlYR8sXFBWf1lAFKAf+Ktt2L9N4u8tWrImCoeH9/7sXbSON++DB/lG39m47GRC+ZBgQwHUtwnrwemO4ldA9ROGvkgCvLSZdagJLy7qYbQTg5vEN9BRFLaq7W/H6auiKHchZ8=,iv:dGgVQzhNEBuCyUWuXsAagFgkd7OZMtbQvIR3fUk5Bvs=,tag:wtzW6aIzl0mRjCVHQtAQ/A==,type:str]
+    version: 3.13.2
