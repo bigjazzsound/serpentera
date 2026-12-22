@@ -4,6 +4,11 @@ controllers:
     containers:
       main:
         env:
+          # The chart defaults REDIS_HOSTNAME to "<release>-valkey", but valkey.enabled is
+          # false so that Service is never created. REDIS_URL below is authoritative and
+          # already wins, so unset the dead variable instead of advertising a host that
+          # does not exist. null removes it from the rendered Deployment entirely.
+          REDIS_HOSTNAME: null
           REDIS_URL:
             valueFrom:
               secretKeyRef:
