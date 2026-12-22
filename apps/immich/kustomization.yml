@@ -5,9 +5,9 @@ resources:
   - ns.yml
   - repo.yml
   - secrets.yml
+  - valkey-auth.sops.yml
   - pg-cluster.yml
   - pvc.yml
-  - redis.yml
   - release.yml
 configMapGenerator:
   - name: immich-config-values

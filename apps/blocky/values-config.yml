@@ -62,6 +62,15 @@ persistence:
           - path: /app/config.yml
             subPath: config.yml
 
+  valkey-auth:
+    name: blocky-valkey-auth
+    type: secret
+    advancedMounts:
+      blocky:
+        app:
+          - path: /run/secrets/valkey
+            readOnly: true
+
 configMaps:
   config:
     data:
@@ -103,8 +112,14 @@ configMaps:
         prometheus:
           enable: true
         redis:
-          address: redis.blocky:6379
+          address: master
+          username: blocky
+          password: file:/run/secrets/valkey/password
           required: true
+          sentinelUsername: sentinel
+          sentinelPassword: file:/run/secrets/valkey/sentinel-password
+          sentinelAddresses:
+            - valkey-sentinel.valkey.svc.cluster.local:26379
         log:
           level: info
           format: json

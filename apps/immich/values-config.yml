@@ -4,7 +4,11 @@ controllers:
     containers:
       main:
         env:
-          REDIS_HOSTNAME: immich-redis
+          REDIS_URL:
+            valueFrom:
+              secretKeyRef:
+                name: immich-valkey-auth
+                key: REDIS_URL
           DB_HOSTNAME: immich-db-rw
           DB_DATABASE_NAME: immich
           DB_USERNAME:

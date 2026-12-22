@@ -4,8 +4,8 @@ kind: Kustomization
 resources:
   - ns.yml
   - repo.yml
+  - valkey-auth.sops.yml
   - release.yml
-  - redis.yml
   - servicemonitor.yml
 configMapGenerator:
   - name: blocky-config-values
