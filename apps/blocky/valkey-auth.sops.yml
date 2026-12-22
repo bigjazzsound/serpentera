@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: blocky-valkey-auth
+    namespace: blocky
+stringData:
+    password: ENC[AES256_GCM,data:l9BnlHsv9JRml964RxdcHR5FYpmCf+rr6W2uFxZtpU0/b9qnI0AAI65Oqvu/7Q8f0WrX3UBFRRo+OrUWb9L/xQ==,iv:CrWNA3gBVZwILAhaW61R3vqmSlXK9cgvnG8NR9NVjeI=,tag:yVfpxFJ2GLzA8VkOBTe5oA==,type:str]
+    sentinel-password: ENC[AES256_GCM,data:tHah+Vn0S6ujG7TLrRZI1t+Ry1RjPsAYPI3N0jIjwo5igQNlqBNYgoOjiWVnR6HFIkS1loE2KVrCBXrvJvb2bA==,iv:XziquoWsgNUod7H2cU0Rwo+SBcR0Tx6+C1q570+dsV0=,tag:tuAUtYsqKw74c2I4VJQjVQ==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBNMGxkNGZ2b1hqbVpqN3Iz
+            ZDYwOFBCOVpjL28xZ2ZLY0REYXFxQ2tIclFNCnRlR2paRHRWTUNZS3JYakcvczRE
+            S0NzVzFXWFI0dnlMbHlhV2p5Q3ZxS00KLS0tIHEwR3dET3Z2eHJIZThwSHoyOHo2
+            aThVaTZUK0pPNGFKQVRHWXhwT1g0Uk0KimnaTdqtFefP3j66yXhkop32ftJzcJS+
+            m/T1RH9bz58cVBYKiv88/PdIkWEGrdox9TyEutyAcdO8DnPWOb/qkQ==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1rl3vtd8j4680289tkm2s7jmy25ev83gdwca5hrgprauue506gcuqktqzmp
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-21T04:06:39Z"
+    mac: ENC[AES256_GCM,data:mCq7xlvn4y2+rPOJwu4puDivAGwg988LBXkndiBAwm4gFWZplR8+VXJoq5a2QJKOPFThSjGHbts9RPvtv9RNoppaeJay5/pQ6a0GqXlwcnRf2SzTheofvvWKl/pKQV7IRkuw/McqW6t05Hug07noQ7vnQXMtkCcybVu9NV74nu8=,iv:gH+3He1DBRPbqwlPmPEAJHTsiHuvWv37QpBC2wRV6j0=,tag:Zpt21V+XsEvX32wb5MN+2A==,type:str]
+    version: 3.13.2

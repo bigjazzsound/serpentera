@@ -12,6 +12,7 @@ spec:
   dependsOn:
     - name: envoy-gateway
     - name: cnpg
+    - name: valkey
   interval: 5m0s
   path: ./apps/immich
   prune: true
