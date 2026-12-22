@@ -4,6 +4,7 @@ controllers:
     containers:
       main:
         env:
+          REDIS_HOSTNAME: null
           REDIS_URL:
             valueFrom:
               secretKeyRef:
