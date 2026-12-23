@@ -3,6 +3,14 @@
 global:
   fullnameOverride: audiobookshelf
 
+defaultPodOptions:
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    fsGroupChangePolicy: OnRootMismatch
+
 controllers:
   abs:
     type: statefulset
@@ -11,13 +19,15 @@ controllers:
         image:
           repository: ghcr.io/advplyr/audiobookshelf
           tag: 3.0.1
+        env:
+          PORT: "8080"
 
 service:
   app:
     controller: abs
     ports:
       http:
-        port: 80
+        port: 8080
 
 route:
   app:
