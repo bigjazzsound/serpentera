@@ -2,6 +2,15 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
 global:
   fullnameOverride: esphome
+
+defaultPodOptions:
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    fsGroupChangePolicy: OnRootMismatch
+
 controllers:
   esphome:
     pod:
@@ -13,6 +22,8 @@ controllers:
         image:
           repository: ghcr.io/esphome/esphome
           tag: "2026.12"
+        env:
+          HOME: /cache
 
 service:
   app:
