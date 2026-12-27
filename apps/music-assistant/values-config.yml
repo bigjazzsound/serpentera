@@ -24,7 +24,7 @@ controllers:
       app:
         image:
           repository: ghcr.io/music-assistant/server
-          tag: 2.11.2
+          tag: 2.11.3
         securityContext:
           capabilities:
             add:
