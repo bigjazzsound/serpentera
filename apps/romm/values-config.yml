@@ -85,6 +85,7 @@ controllers:
               periodSeconds: 10
               timeoutSeconds: 5
               failureThreshold: 60
+
           liveness:
             enabled: true
             type: HTTP
@@ -94,6 +95,7 @@ controllers:
               periodSeconds: 30
               timeoutSeconds: 10
               failureThreshold: 5
+
           readiness:
             enabled: true
             type: HTTP
