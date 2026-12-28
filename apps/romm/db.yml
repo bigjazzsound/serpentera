@@ -1,0 +1,25 @@
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: romm-db
+  namespace: romm
+spec:
+  instances: 1
+  enableSuperuserAccess: false
+  managed:
+    roles:
+      - name: romm
+        login: true
+        passwordSecret:
+          name: romm-db
+  bootstrap:
+    initdb:
+      database: romm
+      owner: romm
+      encoding: utf8
+      secret:
+        name: romm-db
+  storage:
+    size: 4Gi
+    storageClass: zfs-dataset

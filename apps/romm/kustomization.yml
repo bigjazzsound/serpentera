@@ -1,0 +1,17 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ns.yml
+  - repo.yml
+  - secrets.yml
+  - secrets.sops.yml
+  - db.yml
+  - release.yml
+configMapGenerator:
+  - name: romm-config-values
+    namespace: flux-system
+    files:
+      - values.yaml=values-config.yml
+configurations:
+  - kustomizeconfig.yml
