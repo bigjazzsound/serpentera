@@ -1,0 +1,177 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+global:
+  fullnameOverride: romm
+
+defaultPodOptions:
+  enableServiceLinks: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    fsGroupChangePolicy: OnRootMismatch
+
+serviceAccount:
+  romm: {}
+
+controllers:
+  romm:
+    containers:
+      app:
+        image:
+          repository: ghcr.io/rommapp/romm
+          tag: 5.5.2
+
+        env:
+          ROMM_BASE_URL: https://emu.cjf.sh
+          TZ: America/New_York
+
+          ROMM_DB_DRIVER: postgresql
+          DB_HOST: romm-db-rw
+          DB_PORT: "5432"
+          DB_NAME: romm
+
+          DB_USER:
+            valueFrom:
+              secretKeyRef:
+                name: romm-db
+                key: username
+
+          DB_PASSWD:
+            valueFrom:
+              secretKeyRef:
+                name: romm-db
+                key: password
+
+          ROMM_AUTH_SECRET_KEY:
+            valueFrom:
+              secretKeyRef:
+                name: romm-auth
+                key: ROMM_AUTH_SECRET_KEY
+
+          OIDC_ENABLED: "true"
+          OIDC_PROVIDER: pocket-id
+          OIDC_REDIRECT_URI: https://emu.cjf.sh/api/oauth/openid
+          OIDC_SERVER_APPLICATION_URL: https://auth.cjf.sh
+
+          OIDC_AUTOLOGIN: "true"
+          DISABLE_USERPASS_LOGIN: "true"
+
+          OIDC_CLAIM_ROLES: groups
+          OIDC_ROLE_ADMIN: romm-admins
+          OIDC_ROLE_VIEWER: "*"
+
+          ROMM_SESSION_SECURE_COOKIE: "true"
+          ROMM_CORS_ALLOWED_ORIGINS: https://emu.cjf.sh
+
+        envFrom:
+          - secretRef:
+              name: romm
+
+        ports:
+          - name: http
+            containerPort: 8080
+            protocol: TCP
+
+        probes:
+          startup:
+            enabled: true
+            type: HTTP
+            path: /api/heartbeat/live
+            port: http
+            spec:
+              initialDelaySeconds: 15
+              periodSeconds: 10
+              timeoutSeconds: 5
+              failureThreshold: 60
+          liveness:
+            enabled: true
+            type: HTTP
+            path: /api/heartbeat/live
+            port: http
+            spec:
+              periodSeconds: 30
+              timeoutSeconds: 10
+              failureThreshold: 5
+          readiness:
+            enabled: true
+            type: HTTP
+            path: /api/heartbeat/live
+            port: http
+            spec:
+              periodSeconds: 15
+              timeoutSeconds: 5
+              failureThreshold: 3
+
+        resources:
+          requests:
+            cpu: 250m
+            memory: 1Gi
+          limits:
+            memory: 4Gi
+
+service:
+  app:
+    controller: romm
+    ports:
+      http:
+        port: 8080
+
+route:
+  app:
+    parentRefs:
+      - name: external
+        namespace: gateway-system
+        sectionName: https
+    hostnames:
+      - emu.cjf.sh
+    rules:
+      - matches:
+          - path:
+              type: PathPrefix
+              value: /
+        backendRefs:
+          - identifier: app
+            port: http
+
+persistence:
+  library:
+    type: nfs
+    server: 192.168.200.13
+    path: /var/tank/media/roms
+    globalMounts:
+      - path: /romm/library
+        readOnly: false
+
+  resources:
+    type: persistentVolumeClaim
+    storageClass: zfs-dataset
+    accessMode: ReadWriteOnce
+    size: 20Gi
+    globalMounts:
+      - path: /romm/resources
+
+  assets:
+    type: persistentVolumeClaim
+    storageClass: zfs-dataset
+    accessMode: ReadWriteOnce
+    size: 10Gi
+    globalMounts:
+      - path: /romm/assets
+
+  config:
+    type: persistentVolumeClaim
+    storageClass: zfs-dataset
+    accessMode: ReadWriteOnce
+    size: 1Gi
+    globalMounts:
+      - path: /romm/config
+
+  redis-data:
+    type: persistentVolumeClaim
+    storageClass: zfs-dataset
+    accessMode: ReadWriteOnce
+    size: 2Gi
+    globalMounts:
+      - path: /redis-data

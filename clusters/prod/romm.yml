@@ -1,0 +1,28 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: romm
+  namespace: flux-system
+spec:
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age
+  dependsOn:
+    # The HTTPRoute's CRDs must exist before the route is applied, otherwise
+    # it silently fails.
+    - name: envoy-gateway
+    # The Cluster CRD, and the Password/ExternalSecret CRDs used by secrets.yml.
+    - name: cnpg
+    - name: external-secrets
+  interval: 5m0s
+  path: ./apps/romm
+  prune: true
+  retryInterval: 1m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  timeout: 5m0s
+  wait: true
