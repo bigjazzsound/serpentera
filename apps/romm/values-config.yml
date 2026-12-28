@@ -78,7 +78,7 @@ controllers:
           startup:
             enabled: true
             type: HTTP
-            path: /api/heartbeat/live
+            path: /api/heartbeat
             port: http
             spec:
               initialDelaySeconds: 15
@@ -89,7 +89,7 @@ controllers:
           liveness:
             enabled: true
             type: HTTP
-            path: /api/heartbeat/live
+            path: /
             port: http
             spec:
               periodSeconds: 30
@@ -99,7 +99,7 @@ controllers:
           readiness:
             enabled: true
             type: HTTP
-            path: /api/heartbeat/live
+            path: /api/heartbeat
             port: http
             spec:
               periodSeconds: 15
