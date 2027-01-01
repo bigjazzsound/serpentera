@@ -19,7 +19,7 @@ controllers:
       app:
         image:
           repository: docker.io/koenkk/zigbee2mqtt
-          tag: 2.14.4
+          tag: 2.15.0
         securityContext:
           capabilities:
             add: ["SYS_ADMIN"]
